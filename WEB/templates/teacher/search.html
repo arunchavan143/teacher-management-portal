@@ -1,0 +1,150 @@
+{% extends "base.html" %}
+{% block title %}Search{% endblock %}
+{% block page_title %}Global Search{% endblock %}
+
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-end gap-3 mb-4">
+  <div>
+    <h4 class="mb-1">Global Search</h4>
+    <div class="text-muted">Search students by name or roll number, and subjects, exams, or notes by keyword.</div>
+  </div>
+  <form class="d-flex gap-2" action="{{ url_for('main.search') }}" method="GET">
+    <input type="search" name="q" class="form-control" placeholder="Search..." value="{{ query }}">
+    <button type="submit" class="btn btn-primary">Search</button>
+  </form>
+</div>
+
+{% if query %}
+<div class="row g-4">
+  <div class="col-12">
+    <div class="table-card">
+      <div class="card-header d-flex justify-content-between align-items-center">
+        <h5 class="mb-0">Students</h5>
+        <span class="badge bg-primary-subtle text-primary rounded-pill px-3 py-2">{{ students|length }}</span>
+      </div>
+      <div class="table-responsive">
+        <table class="table table-hover mb-0" data-table data-table-title="Search Students" data-page-size="6">
+          <thead>
+            <tr>
+              <th>Roll No</th>
+              <th>Name</th>
+              <th>Father</th>
+              <th>Mother</th>
+              <th>Phone</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for student in students %}
+            <tr>
+              <td class="fw-bold">{{ student.roll_no }}</td>
+              <td><a href="{{ url_for('main.student_profile', student_id=student.id) }}">{{ student.name }}</a></td>
+              <td>{{ student.father_name or '-' }}</td>
+              <td>{{ student.mother_name or '-' }}</td>
+              <td>{{ student.phone or '-' }}</td>
+            </tr>
+            {% else %}
+            <tr><td colspan="5" class="text-center text-muted py-4">No students matched.</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-md-6">
+    <div class="table-card h-100">
+      <div class="card-header d-flex justify-content-between align-items-center">
+        <h5 class="mb-0">Subjects</h5>
+        <span class="badge bg-primary-subtle text-primary rounded-pill px-3 py-2">{{ subjects|length }}</span>
+      </div>
+      <div class="table-responsive">
+        <table class="table table-hover mb-0" data-table data-table-title="Search Subjects" data-page-size="6">
+          <thead>
+            <tr>
+              <th>Subject</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for subject in subjects %}
+            <tr>
+              <td>{{ subject.name }}</td>
+            </tr>
+            {% else %}
+            <tr><td class="text-center text-muted py-4">No subjects matched.</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-md-6">
+    <div class="table-card h-100">
+      <div class="card-header d-flex justify-content-between align-items-center">
+        <h5 class="mb-0">Exams</h5>
+        <span class="badge bg-primary-subtle text-primary rounded-pill px-3 py-2">{{ exams|length }}</span>
+      </div>
+      <div class="table-responsive">
+        <table class="table table-hover mb-0" data-table data-table-title="Search Exams" data-page-size="6">
+          <thead>
+            <tr>
+              <th>Exam</th>
+              <th>Date</th>
+              <th>Max Marks</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for exam in exams %}
+            <tr>
+              <td><a href="{{ url_for('main.results', exam_id=exam.id) }}">{{ exam.name }}</a></td>
+              <td>{{ exam.exam_date or '-' }}</td>
+              <td>{{ exam.max_marks }}</td>
+            </tr>
+            {% else %}
+            <tr><td colspan="3" class="text-center text-muted py-4">No exams matched.</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-12">
+    <div class="table-card">
+      <div class="card-header d-flex justify-content-between align-items-center">
+        <h5 class="mb-0">Notes</h5>
+        <span class="badge bg-primary-subtle text-primary rounded-pill px-3 py-2">{{ notes|length }}</span>
+      </div>
+      <div class="table-responsive">
+        <table class="table table-hover mb-0" data-table data-table-title="Search Notes" data-page-size="6">
+          <thead>
+            <tr>
+              <th>Title</th>
+              <th>Type</th>
+              <th>Preview</th>
+              <th>Date</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for note in notes %}
+            <tr>
+              <td>{{ note.title }}</td>
+              <td>{{ note.note_type|title }}</td>
+              <td>{{ note.content or 'Uploaded file' }}</td>
+              <td>{{ note.note_date }}</td>
+            </tr>
+            {% else %}
+            <tr><td colspan="4" class="text-center text-muted py-4">No notes matched.</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+{% elif query == '' %}
+<div class="soft-card">
+  <div class="text-muted">Type something into the search box above to find students, subjects, exams, or notes.</div>
+</div>
+{% endif %}
+{% endblock %}

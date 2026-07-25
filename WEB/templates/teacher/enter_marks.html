@@ -1,0 +1,126 @@
+{% extends "base.html" %}
+{% block title %}Enter Marks{% endblock %}
+{% block page_title %}Marks Entry{% endblock %}
+
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-end gap-3 mb-4">
+  <div>
+    <h4 class="mb-1">{{ exam.name }}</h4>
+    <div class="text-muted">
+      Maximum marks per subject: <strong>{{ exam.max_marks }}</strong> |
+      Exam date: <strong>{{ exam.exam_date or 'Not set' }}</strong>
+    </div>
+  </div>
+  <div class="d-flex gap-2">
+    <a href="{{ url_for('main.results', exam_id=exam.id) }}" class="btn btn-outline-primary">
+      <i class="bi bi-bar-chart-line me-1"></i> View Results
+    </a>
+    <a href="{{ url_for('main.exams') }}" class="btn btn-light">
+      Back to Exams
+    </a>
+  </div>
+</div>
+
+{% if not subjects %}
+<div class="alert alert-warning">
+  <i class="bi bi-exclamation-triangle me-1"></i> No subjects found.
+  <a href="{{ url_for('main.subjects') }}">Add subjects</a> before entering marks.
+</div>
+{% elif not students %}
+<div class="alert alert-warning">
+  <i class="bi bi-exclamation-triangle me-1"></i> No students found.
+  <a href="{{ url_for('main.students') }}">Add students</a> before entering marks.
+</div>
+{% else %}
+<form method="POST">
+  <div class="table-card">
+    <div class="card-header d-flex flex-wrap justify-content-between align-items-center gap-2">
+      <div>
+        <h5>Spreadsheet Entry</h5>
+        <div class="text-muted small">Enter marks across the whole class and save them together.</div>
+      </div>
+      <div class="d-flex flex-wrap gap-2">
+        <span class="badge bg-primary-subtle text-primary rounded-pill px-3 py-2">{{ students|length }} students</span>
+        <span class="badge bg-success-subtle text-success rounded-pill px-3 py-2">{{ subjects|length }} subjects</span>
+      </div>
+    </div>
+    <div class="table-responsive" style="max-height: 72vh;">
+      <table class="table table-bordered table-hover align-middle text-center mb-0" id="marksTable">
+        <thead>
+          <tr>
+            <th class="sticky-col-1" style="min-width: 90px;">Roll</th>
+            <th class="sticky-col-2" style="min-width: 220px;">Student</th>
+            {% for subject in subjects %}
+            <th style="min-width: 110px;">{{ subject.name }}</th>
+            {% endfor %}
+            <th style="min-width: 100px;">Total</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for student in students %}
+          <tr>
+            <td class="fw-bold sticky-col-1 bg-body-tertiary">{{ student.roll_no }}</td>
+            <td class="text-start sticky-col-2 bg-body-tertiary">{{ student.name }}</td>
+            {% set row_total = namespace(value=0) %}
+            {% for subject in subjects %}
+            {% set cell_value = existing_marks.get((student.id, subject.id)) %}
+            <td>
+              <input
+                type="number"
+                name="mark_{{ student.id }}_{{ subject.id }}"
+                class="form-control form-control-sm text-center mark-input"
+                min="0"
+                max="{{ exam.max_marks }}"
+                step="0.01"
+                value="{% if cell_value is not none %}{{ cell_value }}{% endif %}"
+                data-max="{{ exam.max_marks }}"
+                onchange="calculateRowTotal(this)"
+              >
+              {% if cell_value is not none %}
+              {% set row_total.value = row_total.value + cell_value %}
+              {% endif %}
+            </td>
+            {% endfor %}
+            <td class="fw-bold bg-body-tertiary row-total">{{ row_total.value }}</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    <div class="card-footer bg-white d-flex flex-wrap justify-content-between align-items-center gap-3">
+      <div class="text-muted small">Tip: leave a cell blank to clear an old mark entry.</div>
+      <button type="submit" class="btn btn-primary px-4">
+        <i class="bi bi-save me-1"></i> Save All Marks
+      </button>
+    </div>
+  </div>
+</form>
+
+
+
+<script>
+function calculateRowTotal(input) {
+  const max = parseFloat(input.dataset.max);
+  const val = parseFloat(input.value);
+
+  if (!Number.isNaN(val) && val > max) {
+    input.classList.add('is-invalid');
+    input.value = max;
+  } else {
+    input.classList.remove('is-invalid');
+  }
+
+  const row = input.closest('tr');
+  const inputs = row.querySelectorAll('.mark-input');
+  let total = 0;
+  inputs.forEach((field) => {
+    const parsed = parseFloat(field.value);
+    if (!Number.isNaN(parsed)) {
+      total += parsed;
+    }
+  });
+  row.querySelector('.row-total').textContent = total.toFixed(2);
+}
+</script>
+{% endif %}
+{% endblock %}

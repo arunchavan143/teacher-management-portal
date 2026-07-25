@@ -1,0 +1,140 @@
+{% extends "base.html" %}
+{% block title %}Exams{% endblock %}
+{% block page_title %}Exam Management{% endblock %}
+
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
+  <div>
+    <h4 class="mb-1">Exams</h4>
+    <div class="text-muted">Create exam events first, then enter spreadsheet-style marks for the class.</div>
+  </div>
+  <button class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#addExamModal">
+    <i class="bi bi-plus-lg me-1"></i> Create Exam
+  </button>
+</div>
+
+<div class="table-card">
+  <div class="card-header d-flex justify-content-between align-items-center gap-2">
+    <div>
+      <h5>Exam List</h5>
+      <div class="text-muted small">Each exam can be edited or deleted without changing the student database.</div>
+    </div>
+    <span class="badge bg-primary-subtle text-primary rounded-pill px-3 py-2">{{ exams|length }} records</span>
+  </div>
+  <div class="table-responsive">
+    <table class="table align-middle table-hover" data-table data-table-title="Exams" data-page-size="8">
+      <thead>
+        <tr>
+          <th>Exam Name</th>
+          <th>Maximum Marks</th>
+          <th>Exam Date</th>
+          <th class="text-end" data-nosort="true">Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for exam in exams %}
+        <tr>
+          <td class="fw-semibold">{{ exam.name }}</td>
+          <td>{{ exam.max_marks }}</td>
+          <td>{{ exam.exam_date or 'Not Set' }}</td>
+          <td class="text-end">
+            <div class="d-flex flex-wrap justify-content-end gap-2">
+              <a href="{{ url_for('main.enter_marks', exam_id=exam.id) }}" class="btn btn-sm btn-outline-primary">Enter Marks</a>
+              <a href="{{ url_for('main.results', exam_id=exam.id) }}" class="btn btn-sm btn-outline-success">Results</a>
+              <button class="btn btn-sm btn-outline-secondary" data-bs-toggle="modal" data-bs-target="#editExamModal{{ exam.id }}">
+                Edit
+              </button>
+              <form method="POST" onsubmit="return confirm('Delete this exam and all its marks?');">
+                <input type="hidden" name="action" value="delete">
+                <input type="hidden" name="exam_id" value="{{ exam.id }}">
+                <button type="submit" class="btn btn-sm btn-outline-danger">Delete</button>
+              </form>
+            </div>
+          </td>
+        </tr>
+        {% else %}
+        <tr>
+          <td colspan="4">
+            <div class="empty-state">
+              <i class="bi bi-journal-text"></i>
+              <div>No exams created yet.</div>
+            </div>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<div class="modal fade" id="addExamModal" tabindex="-1">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h5 class="modal-title">Create New Exam</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+      </div>
+      <form method="POST">
+        <div class="modal-body">
+          <input type="hidden" name="action" value="create">
+          <div class="row g-3">
+            <div class="col-12">
+              <label class="form-label">Exam Name</label>
+              <input type="text" name="name" class="form-control" placeholder="Unit Test 1" required>
+            </div>
+            <div class="col-md-6">
+              <label class="form-label">Maximum Marks</label>
+              <input type="number" name="max_marks" class="form-control" min="1" step="0.01" required>
+            </div>
+            <div class="col-md-6">
+              <label class="form-label">Exam Date</label>
+              <input type="date" name="exam_date" class="form-control">
+            </div>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-light" data-bs-dismiss="modal">Cancel</button>
+          <button type="submit" class="btn btn-primary">Create Exam</button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+
+{% for exam in exams %}
+<div class="modal fade" id="editExamModal{{ exam.id }}" tabindex="-1">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h5 class="modal-title">Edit Exam</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+      </div>
+      <form method="POST">
+        <div class="modal-body">
+          <input type="hidden" name="action" value="edit">
+          <input type="hidden" name="exam_id" value="{{ exam.id }}">
+          <div class="row g-3">
+            <div class="col-12">
+              <label class="form-label">Exam Name</label>
+              <input type="text" name="name" class="form-control" value="{{ exam.name }}" required>
+            </div>
+            <div class="col-md-6">
+              <label class="form-label">Maximum Marks</label>
+              <input type="number" name="max_marks" class="form-control" value="{{ exam.max_marks }}" min="1" step="0.01" required>
+            </div>
+            <div class="col-md-6">
+              <label class="form-label">Exam Date</label>
+              <input type="date" name="exam_date" class="form-control" value="{{ exam.exam_date or '' }}">
+            </div>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-light" data-bs-dismiss="modal">Cancel</button>
+          <button type="submit" class="btn btn-primary">Save Changes</button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+{% endfor %}
+{% endblock %}

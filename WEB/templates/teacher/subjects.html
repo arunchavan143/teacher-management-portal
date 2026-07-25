@@ -1,0 +1,114 @@
+{% extends "base.html" %}
+{% block title %}Subjects{% endblock %}
+{% block page_title %}Subject Management{% endblock %}
+
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
+  <div>
+    <h4 class="mb-1">Subjects</h4>
+    <div class="text-muted">Teachers have full control over subjects and their downstream marks and reports.</div>
+  </div>
+  <button class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#addSubjectModal">
+    <i class="bi bi-plus-lg me-1"></i> Add Subject
+  </button>
+</div>
+
+<div class="table-card">
+  <div class="card-header d-flex justify-content-between align-items-center gap-2">
+    <div>
+      <h5>Subject List</h5>
+      <div class="text-muted small">Rename or remove a subject and the related marks and reports update automatically.</div>
+    </div>
+    <span class="badge bg-primary-subtle text-primary rounded-pill px-3 py-2">{{ subjects|length }} records</span>
+  </div>
+  <div class="table-responsive">
+    <table class="table align-middle table-hover" data-table data-table-title="Subjects" data-page-size="8">
+      <thead>
+        <tr>
+          <th>Subject</th>
+          <th>Students</th>
+          <th>Exams</th>
+          <th class="text-end" data-nosort="true">Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for subject in subjects %}
+        <tr>
+          <td class="fw-semibold">{{ subject.name }}</td>
+          <td>{{ subject.student_count }}</td>
+          <td>{{ subject.exam_count }}</td>
+          <td class="text-end">
+            <div class="d-flex justify-content-end gap-2">
+              <button class="btn btn-sm btn-outline-secondary" data-bs-toggle="modal" data-bs-target="#editSubject{{ subject.id }}">
+                Edit
+              </button>
+              <form method="POST" onsubmit="return confirm('Delete this subject?');">
+                <input type="hidden" name="action" value="delete">
+                <input type="hidden" name="subject_id" value="{{ subject.id }}">
+                <button type="submit" class="btn btn-sm btn-outline-danger">Delete</button>
+              </form>
+            </div>
+          </td>
+        </tr>
+        {% else %}
+        <tr>
+          <td colspan="4">
+            <div class="empty-state">
+              <i class="bi bi-journal-bookmark"></i>
+              <div>No subjects added yet.</div>
+            </div>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<div class="modal fade" id="addSubjectModal" tabindex="-1">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h5 class="modal-title">Add Subject</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+      </div>
+      <form method="POST">
+        <div class="modal-body">
+          <input type="hidden" name="action" value="add">
+          <label class="form-label">Subject Name</label>
+          <input type="text" name="name" class="form-control" placeholder="e.g. English" required>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-light" data-bs-dismiss="modal">Cancel</button>
+          <button type="submit" class="btn btn-primary">Save Subject</button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+
+{% for subject in subjects %}
+<div class="modal fade" id="editSubject{{ subject.id }}" tabindex="-1">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h5 class="modal-title">Edit Subject</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+      </div>
+      <form method="POST">
+        <div class="modal-body">
+          <input type="hidden" name="action" value="edit">
+          <input type="hidden" name="subject_id" value="{{ subject.id }}">
+          <label class="form-label">Subject Name</label>
+          <input type="text" name="name" class="form-control" value="{{ subject.name }}" required>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-light" data-bs-dismiss="modal">Cancel</button>
+          <button type="submit" class="btn btn-primary">Save Changes</button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+{% endfor %}
+{% endblock %}

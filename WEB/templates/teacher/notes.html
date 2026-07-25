@@ -1,0 +1,210 @@
+{% extends "base.html" %}
+{% block title %}Notes{% endblock %}
+{% block page_title %}Notes{% endblock %}
+
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-end gap-3 mb-4">
+  <div>
+    <h4 class="mb-1">Teacher Notes</h4>
+    <div class="text-muted">Upload files, add quick reminders, pin the useful ones, and keep them visible on the dashboard.</div>
+  </div>
+  <div class="d-flex flex-wrap gap-2">
+    <button class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#fileNoteModal">
+      <i class="bi bi-cloud-arrow-up me-1"></i> Upload File Note
+    </button>
+    <button class="btn btn-outline-primary" data-bs-toggle="modal" data-bs-target="#quickNoteModal">
+      <i class="bi bi-stickies me-1"></i> Quick Note
+    </button>
+  </div>
+</div>
+
+<div class="row g-4 mb-4">
+  {% for note in notes if note.is_pinned %}
+  <div class="col-12">
+    <div class="stat-card h-100">
+      <div class="d-flex justify-content-between align-items-start gap-3">
+        <div>
+          <div class="d-flex align-items-center gap-2 mb-2">
+            <span class="badge bg-success rounded-pill">Pinned</span>
+            <span class="badge bg-light text-dark rounded-pill text-uppercase">{{ note.note_type }}</span>
+          </div>
+          <h6 class="fw-bold mb-1">{{ note.title }}</h6>
+          <p class="text-muted small mb-0">{{ note.content or note.filename or 'Pinned note' }}</p>
+        </div>
+        <form method="POST">
+          <input type="hidden" name="action" value="toggle_pin">
+          <input type="hidden" name="note_id" value="{{ note.id }}">
+          <button type="submit" class="btn btn-sm btn-outline-secondary">Unpin</button>
+        </form>
+      </div>
+    </div>
+  </div>
+  {% else %}
+  <div class="col-12">
+    <div class="soft-card text-muted">No pinned notes yet. Pin a reminder to keep it on the dashboard.</div>
+  </div>
+  {% endfor %}
+</div>
+
+<div class="table-card">
+  <div class="card-header d-flex justify-content-between align-items-center gap-2">
+    <div>
+      <h5>All Notes</h5>
+      <div class="text-muted small">Pinned notes stay at the top and file uploads stay downloadable.</div>
+    </div>
+    <span class="badge bg-primary-subtle text-primary rounded-pill px-3 py-2">{{ notes|length }} records</span>
+  </div>
+  <div class="table-responsive">
+    <table class="table align-middle table-hover" data-table data-table-title="Teacher Notes" data-page-size="8">
+      <thead>
+        <tr>
+          <th>Title</th>
+          <th>Type</th>
+          <th>Content / File</th>
+          <th>Date</th>
+          <th>Status</th>
+          <th class="text-end" data-nosort="true">Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for note in notes %}
+        <tr>
+          <td class="fw-semibold">{{ note.title }}</td>
+          <td>{{ note.note_type|title }}</td>
+          <td>
+            {% if note.note_type == 'file' %}
+              <a href="{{ url_for('static', filename=note.file_path) }}" target="_blank">{{ note.filename }}</a>
+            {% else %}
+              {{ note.content or '-' }}
+            {% endif %}
+          </td>
+          <td>{{ note.updated_at or note.uploaded_at }}</td>
+          <td>
+            {% if note.is_pinned %}
+            <span class="badge bg-success rounded-pill">Pinned</span>
+            {% else %}
+            <span class="badge bg-secondary rounded-pill">Normal</span>
+            {% endif %}
+          </td>
+          <td class="text-end">
+            <div class="d-flex flex-wrap justify-content-end gap-2">
+              <button class="btn btn-sm btn-outline-secondary" data-bs-toggle="modal" data-bs-target="#editNoteModal{{ note.id }}">Edit</button>
+              <form method="POST">
+                <input type="hidden" name="action" value="toggle_pin">
+                <input type="hidden" name="note_id" value="{{ note.id }}">
+                <button type="submit" class="btn btn-sm btn-outline-primary">{{ 'Unpin' if note.is_pinned else 'Pin' }}</button>
+              </form>
+              <form method="POST" onsubmit="return confirm('Delete this note?');">
+                <input type="hidden" name="action" value="delete">
+                <input type="hidden" name="note_id" value="{{ note.id }}">
+                <button type="submit" class="btn btn-sm btn-outline-danger">Delete</button>
+              </form>
+            </div>
+          </td>
+        </tr>
+        {% else %}
+        <tr>
+          <td colspan="6">
+            <div class="empty-state">
+              <i class="bi bi-stickies"></i>
+              <div>No notes added yet.</div>
+            </div>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<div class="modal fade" id="fileNoteModal" tabindex="-1">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h5 class="modal-title">Upload File Note</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+      </div>
+      <form method="POST" enctype="multipart/form-data">
+        <div class="modal-body">
+          <input type="hidden" name="action" value="add_file">
+          <div class="mb-3">
+            <label class="form-label">Title</label>
+            <input type="text" name="title" class="form-control" required>
+          </div>
+          <div class="mb-3">
+            <label class="form-label">File (PDF, DOCX, PPT, PPTX)</label>
+            <input type="file" name="file" class="form-control" accept=".pdf,.docx,.ppt,.pptx" required>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-light" data-bs-dismiss="modal">Cancel</button>
+          <button type="submit" class="btn btn-primary">Upload</button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+
+<div class="modal fade" id="quickNoteModal" tabindex="-1">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h5 class="modal-title">Add Quick Note</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+      </div>
+      <form method="POST">
+        <div class="modal-body">
+          <input type="hidden" name="action" value="add_quick">
+          <div class="mb-3">
+            <label class="form-label">Title</label>
+            <input type="text" name="title" class="form-control" placeholder="Call Rahul's Parent" required>
+          </div>
+          <div class="mb-3">
+            <label class="form-label">Quick Note</label>
+            <textarea name="content" class="form-control" rows="4" placeholder="Homework pending, exam on Monday..." required></textarea>
+          </div>
+          <div class="form-check">
+            <input class="form-check-input" type="checkbox" name="is_pinned" id="pinQuickNote">
+            <label class="form-check-label" for="pinQuickNote">Pin to dashboard</label>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-light" data-bs-dismiss="modal">Cancel</button>
+          <button type="submit" class="btn btn-primary">Save Note</button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+
+{% for note in notes %}
+<div class="modal fade" id="editNoteModal{{ note.id }}" tabindex="-1">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h5 class="modal-title">Edit Note</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+      </div>
+      <form method="POST">
+        <div class="modal-body">
+          <input type="hidden" name="action" value="edit">
+          <input type="hidden" name="note_id" value="{{ note.id }}">
+          <div class="mb-3">
+            <label class="form-label">Title</label>
+            <input type="text" name="title" class="form-control" value="{{ note.title }}" required>
+          </div>
+          <div class="mb-3">
+            <label class="form-label">Note Text</label>
+            <textarea name="content" class="form-control" rows="4">{{ note.content or '' }}</textarea>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-light" data-bs-dismiss="modal">Cancel</button>
+          <button type="submit" class="btn btn-primary">Save Changes</button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+{% endfor %}
+{% endblock %}

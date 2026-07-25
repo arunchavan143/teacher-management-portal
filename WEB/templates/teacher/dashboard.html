@@ -1,0 +1,403 @@
+{% extends "base.html" %}
+{% block title %}Dashboard{% endblock %}
+{% block page_title %}Teacher Dashboard{% endblock %}
+
+
+
+{% block content %}
+<div class="row g-3 mb-4">
+  <div class="col-6 col-md-6 col-lg-3">
+    <div class="stat-card metric-card h-100">
+      <div class="metric-icon blue mb-3"><i class="bi bi-people-fill"></i></div>
+      <p class="metric-value">{{ total_students }}</p>
+      <p class="metric-label">Students</p>
+    </div>
+  </div>
+  <div class="col-6 col-md-6 col-lg-3">
+    <div class="stat-card metric-card h-100">
+      <div class="metric-icon green mb-3"><i class="bi bi-journal-bookmark-fill"></i></div>
+      <p class="metric-value">{{ total_subjects }}</p>
+      <p class="metric-label">Subjects</p>
+    </div>
+  </div>
+  <div class="col-6 col-md-6 col-lg-3">
+    <div class="stat-card metric-card h-100">
+      <div class="metric-icon blue mb-3"><i class="bi bi-calendar2-check-fill"></i></div>
+      <p class="metric-value">{{ attendance_today }}</p>
+      <p class="metric-label">Attendance Today</p>
+    </div>
+  </div>
+  <div class="col-6 col-md-6 col-lg-3">
+    <div class="stat-card metric-card h-100">
+      <div class="metric-icon amber mb-3"><i class="bi bi-cash-coin"></i></div>
+      <p class="metric-value">Rs. {{ "{:,.0f}".format(fees_pending or 0) }}</p>
+      <p class="metric-label">Pending Fees</p>
+    </div>
+  </div>
+  <div class="col-6 col-md-6 col-lg-3">
+    <div class="stat-card metric-card h-100">
+      <div class="metric-icon rose mb-3"><i class="bi bi-file-earmark-text-fill"></i></div>
+      <p class="metric-value">{{ upcoming_exams }}</p>
+      <p class="metric-label">Upcoming Exams</p>
+    </div>
+  </div>
+  <div class="col-6 col-md-6 col-lg-3">
+    <div class="stat-card metric-card h-100">
+      <div class="metric-icon green mb-3"><i class="bi bi-graph-up-arrow"></i></div>
+      <p class="metric-value">{{ monthly_attendance }}%</p>
+      <p class="metric-label">Monthly Attendance</p>
+    </div>
+  </div>
+</div>
+
+<div class="row g-4 mb-4">
+  <div class="col-lg-8">
+    <div class="table-card h-100">
+      <div class="card-header d-flex justify-content-between align-items-center">
+        <div>
+          <h5>Quick Actions</h5>
+          <div class="text-muted small">Fast access to the most common school tasks.</div>
+        </div>
+      </div>
+      <div class="card-body">
+        <div class="row g-3">
+          <div class="col-6 col-lg-4">
+            <a class="quick-action" href="{{ url_for('main.attendance') }}">
+              <i class="bi bi-calendar2-week"></i>
+              <h6>Take Attendance</h6>
+            </a>
+          </div>
+          <div class="col-6 col-lg-4">
+            <a class="quick-action" href="{{ url_for('main.exams') }}">
+              <i class="bi bi-journal-text"></i>
+              <h6>Create Exam</h6>
+            </a>
+          </div>
+          <div class="col-6 col-lg-4">
+            <a class="quick-action" href="{{ url_for('main.enter_marks', exam_id=upcoming_exam_list[0].id) if upcoming_exam_list else url_for('main.exams') }}">
+              <i class="bi bi-pencil-square"></i>
+              <h6>Enter Marks</h6>
+            </a>
+          </div>
+          <div class="col-6 col-lg-4">
+            <a class="quick-action" href="{{ url_for('main.students') }}">
+              <i class="bi bi-person-plus"></i>
+              <h6>Add Student</h6>
+            </a>
+          </div>
+          <div class="col-6 col-lg-4">
+            <a class="quick-action" href="{{ url_for('main.fees') }}">
+              <i class="bi bi-cash-stack"></i>
+              <h6>Manage Fees</h6>
+            </a>
+          </div>
+          <div class="col-6 col-lg-4">
+            <a class="quick-action" href="{{ url_for('main.notes') }}">
+              <i class="bi bi-stickies-fill"></i>
+              <h6>Upload Notes</h6>
+            </a>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-lg-4">
+    <div class="table-card h-100">
+      <div class="card-header d-flex justify-content-between align-items-center">
+        <div>
+          <h5 class="mb-0">Calendar</h5>
+          <span class="text-muted small" id="calendarCurrentDate">{{ today.strftime('%A, %d %B %Y') }}</span>
+        </div>
+      </div>
+      <div class="card-body">
+        <div class="calendar-widget mb-3">
+          <div class="d-flex justify-content-between align-items-center mb-2">
+            <h6 class="fw-bold mb-0" id="calendarMonthYear"></h6>
+          </div>
+          <div class="calendar-grid" id="calendarGrid">
+            <!-- Populated via Javascript -->
+          </div>
+        </div>
+        
+        <div class="d-flex gap-3 justify-content-center small text-muted border-bottom pb-3 mb-3">
+          <span class="d-flex align-items-center gap-1">
+            <span class="badge rounded-circle bg-primary" style="width: 8px; height: 8px; display: inline-block; padding: 0;"></span> Today
+          </span>
+          <span class="d-flex align-items-center gap-1">
+            <span class="badge rounded-circle bg-success" style="width: 8px; height: 8px; display: inline-block; padding: 0;"></span> Exam
+          </span>
+          <span class="d-flex align-items-center gap-1">
+            <span class="badge rounded-circle bg-warning" style="width: 8px; height: 8px; display: inline-block; padding: 0;"></span> Holiday
+          </span>
+        </div>
+
+        <div class="d-grid gap-3">
+          <div class="soft-card">
+            <div class="text-muted small mb-2">Upcoming Exams</div>
+            {% if upcoming_exam_list %}
+              <div class="vstack gap-2">
+                {% for exam in upcoming_exam_list %}
+                <div class="d-flex justify-content-between align-items-center">
+                  <div>
+                    <div class="fw-semibold">{{ exam.name }}</div>
+                    <div class="text-muted small">{{ exam.exam_date }}</div>
+                  </div>
+                  <span class="badge bg-primary-subtle text-primary">Exam</span>
+                </div>
+                {% endfor %}
+              </div>
+            {% else %}
+              <div class="text-muted small">No upcoming exams scheduled.</div>
+            {% endif %}
+          </div>
+          <div class="soft-card">
+            <div class="text-muted small mb-2">Upcoming Holidays</div>
+            {% if upcoming_holidays %}
+              <div class="vstack gap-2">
+                {% for holiday in upcoming_holidays %}
+                <div class="d-flex justify-content-between align-items-center">
+                  <div>
+                    <div class="fw-semibold">{{ holiday.holiday_name }}</div>
+                    <div class="text-muted small">{{ holiday.holiday_date }}</div>
+                  </div>
+                  <span class="badge bg-warning-subtle text-warning">Holiday</span>
+                </div>
+                {% endfor %}
+              </div>
+            {% else %}
+              <div class="text-muted small">No holidays planned yet.</div>
+            {% endif %}
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="row g-4 mb-4">
+  <div class="col-lg-7">
+    <div class="table-card h-100">
+      <div class="card-header">
+        <h5>Recent Activities</h5>
+        <div class="text-muted small">Latest system actions from the current teacher workspace.</div>
+      </div>
+      <div class="card-body">
+        {% if recent_activities %}
+        <div class="vstack gap-3">
+          {% for item in recent_activities %}
+          <div class="d-flex gap-3 align-items-start">
+            <div class="metric-icon blue flex-shrink-0"><i class="bi {{ item.icon }}"></i></div>
+            <div class="flex-grow-1">
+              <div class="fw-semibold">{{ item.label }}</div>
+              <div class="text-muted small">{{ item.detail }}</div>
+              <div class="text-muted small">{{ item.when }}</div>
+            </div>
+          </div>
+          {% endfor %}
+        </div>
+        {% else %}
+        <div class="empty-state py-4">
+          <i class="bi bi-activity"></i>
+          <div>No recent activity yet.</div>
+        </div>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+
+  <div class="col-lg-5">
+    <div class="table-card h-100">
+      <div class="card-header">
+        <h5>Pinned Notes</h5>
+        <div class="text-muted small">Teacher reminders that stay on top of the dashboard.</div>
+      </div>
+      <div class="card-body">
+        {% if pinned_notes %}
+        <div class="vstack gap-3">
+          {% for note in pinned_notes %}
+          <div class="soft-card">
+            <div class="d-flex justify-content-between gap-3">
+              <div>
+                <div class="fw-semibold">{{ note.title }}</div>
+                <div class="text-muted small">{{ note.content or 'Pinned note' }}</div>
+              </div>
+              <span class="badge bg-success-subtle text-success">Pinned</span>
+            </div>
+          </div>
+          {% endfor %}
+        </div>
+        {% else %}
+        <div class="empty-state py-4">
+          <i class="bi bi-pin-angle"></i>
+          <div>No pinned notes yet.</div>
+        </div>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="row g-4">
+  <div class="col-lg-6">
+    <div class="table-card h-100">
+      <div class="card-header">
+        <h5>Teacher Reminders</h5>
+        <div class="text-muted small">Quick note items that can be turned into pinned reminders.</div>
+      </div>
+      <div class="card-body">
+        {% if reminders %}
+        <div class="vstack gap-2">
+          {% for note in reminders %}
+          <div class="d-flex justify-content-between align-items-center soft-card">
+            <div>
+              <div class="fw-semibold">{{ note.title }}</div>
+              <div class="text-muted small">{{ note.note_date }}</div>
+            </div>
+            <a href="{{ url_for('main.notes') }}" class="btn btn-outline-primary btn-sm">Open</a>
+          </div>
+          {% endfor %}
+        </div>
+        {% else %}
+        <div class="empty-state py-4">
+          <i class="bi bi-chat-square-text"></i>
+          <div>No reminders yet. Add a quick note.</div>
+        </div>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+
+  <div class="col-lg-6">
+    <div class="table-card h-100">
+      <div class="card-header">
+        <h5>Today's Tasks</h5>
+        <div class="text-muted small">A short checklist for a smoother school day.</div>
+      </div>
+      <div class="card-body">
+        <div class="vstack gap-2">
+          <div class="soft-card">Remember to save attendance before leaving.</div>
+          <div class="soft-card">Check pending fee students after class.</div>
+          <div class="soft-card">Publish results only after verification.</div>
+          <div class="soft-card">Mark holidays before calculating attendance.</div>
+          <div class="soft-card">Keep parent contact numbers updated.</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="row mt-4">
+  <div class="col-12">
+    <div class="section-card bg-primary-subtle border-primary-subtle text-primary-dark">
+      <div class="d-flex align-items-center gap-3">
+        <div class="fs-3"><i class="bi bi-lightbulb-fill text-warning"></i></div>
+        <div>
+          <h6 class="fw-bold mb-1">Teacher Tip of the Day</h6>
+          <p class="mb-0" id="teacherTipContent" style="font-size: 0.95rem; font-weight: 500;"></p>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+{% endblock %}
+
+{% block extra_js %}
+<script>
+  (function () {
+    // Teacher tips rotation
+    const tips = [
+      "Remember to save attendance before leaving.",
+      "Backup reports weekly.",
+      "Check pending fee students.",
+      "Publish results after verification.",
+      "Mark holidays before calculating attendance.",
+      "Keep parent contact numbers updated."
+    ];
+    const randomTip = tips[Math.floor(Math.random() * tips.length)];
+    document.getElementById('teacherTipContent').textContent = randomTip;
+
+    // Visual calendar widget
+    const todayStr = "{{ today.strftime('%Y-%m-%d') }}";
+    const todayParts = todayStr.split('-');
+    const year = parseInt(todayParts[0], 10);
+    const month = parseInt(todayParts[1], 10) - 1; // 0-indexed month
+    const todayDay = parseInt(todayParts[2], 10);
+
+    const examDates = [
+      {% for exam in upcoming_exam_list %}
+        "{{ exam.exam_date }}",
+      {% endfor %}
+    ];
+    const holidayDates = [
+      {% for holiday in upcoming_holidays %}
+        "{{ holiday.holiday_date }}",
+      {% endfor %}
+    ];
+
+    const months = [
+      "January", "February", "March", "April", "May", "June",
+      "July", "August", "September", "October", "November", "December"
+    ];
+
+    document.getElementById('calendarMonthYear').textContent = `${months[month]} ${year}`;
+
+    const grid = document.getElementById('calendarGrid');
+    const weekdays = ["Su", "Mo", "Tu", "We", "Th", "Fr", "Sa"];
+    
+    // Add labels
+    weekdays.forEach(day => {
+      const el = document.createElement('div');
+      el.className = 'calendar-day-label';
+      el.textContent = day;
+      grid.appendChild(el);
+    });
+
+    const firstDay = new Date(year, month, 1);
+    const startOfWeek = firstDay.getDay();
+    const totalDays = new Date(year, month + 1, 0).getDate();
+
+    // Empty spaces before first day
+    for (let i = 0; i < startOfWeek; i++) {
+      const el = document.createElement('div');
+      el.className = 'calendar-day empty-day';
+      grid.appendChild(el);
+    }
+
+    // Build actual days
+    for (let day = 1; day <= totalDays; day++) {
+      const el = document.createElement('div');
+      el.className = 'calendar-day';
+      el.textContent = day;
+      
+      const dayIso = `${year}-${String(month + 1).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
+      
+      if (day === todayDay) {
+        el.classList.add('today');
+      }
+
+      const hasExam = examDates.includes(dayIso);
+      const hasHoliday = holidayDates.includes(dayIso);
+
+      if (hasExam || hasHoliday) {
+        const dots = document.createElement('div');
+        dots.className = 'calendar-dots';
+        if (hasExam) {
+          const dot = document.createElement('span');
+          dot.className = 'calendar-dot exam';
+          dots.appendChild(dot);
+        }
+        if (hasHoliday) {
+          const dot = document.createElement('span');
+          dot.className = 'calendar-dot holiday';
+          dots.appendChild(dot);
+        }
+        el.appendChild(dots);
+      }
+
+      grid.appendChild(el);
+    }
+  })();
+</script>
+{% endblock %}

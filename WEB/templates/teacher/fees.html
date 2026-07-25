@@ -1,0 +1,172 @@
+{% extends "base.html" %}
+{% block title %}Fees{% endblock %}
+{% block page_title %}Fee Management{% endblock %}
+
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-end gap-3 mb-4">
+  <div>
+    <h4 class="mb-1">Fees</h4>
+    <div class="text-muted">Assign an annual fee to everyone, then fine-tune the amount per student when needed.</div>
+  </div>
+  <a href="{{ url_for('main.report_fees') }}" class="btn btn-success">
+    <i class="bi bi-download me-1"></i> Export Fees Report
+  </a>
+</div>
+
+<div class="table-card mb-4">
+  <div class="card-header">
+    <h5>Bulk Annual Fee Assignment</h5>
+    <div class="text-muted small">This amount will be applied to every student in the class.</div>
+  </div>
+  <div class="card-body">
+    <form method="POST" class="row g-3 align-items-end">
+      <input type="hidden" name="action" value="set_annual_all">
+      <div class="col-md-8">
+        <label class="form-label">Annual Fee</label>
+        <input type="number" name="annual_fee" class="form-control" min="0" step="0.01" value="{{ default_annual_fee or '' }}" placeholder="20000" required>
+      </div>
+      <div class="col-md-4 d-grid">
+        <button type="submit" class="btn btn-primary">
+          <i class="bi bi-people-fill me-1"></i> Apply to All Students
+        </button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<div class="table-card">
+  <div class="card-header d-flex justify-content-between align-items-center gap-2">
+    <div>
+      <h5>Student Fees</h5>
+      <div class="text-muted small">Search, sort, and page through fee records just like a real school office screen.</div>
+    </div>
+    <span class="badge bg-primary-subtle text-primary rounded-pill px-3 py-2">{{ fees|length }} records</span>
+  </div>
+  <div class="table-responsive">
+    <table class="table table-hover align-middle" data-table data-table-title="Student Fees" data-page-size="8">
+      <thead>
+        <tr>
+          <th class="sticky-col-1">Roll No</th>
+          <th class="sticky-col-2">Student Name</th>
+          <th>Annual Fee</th>
+          <th>Paid</th>
+          <th>Remaining</th>
+          <th>Status</th>
+          <th class="text-end" data-nosort="true">Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for fee in fees %}
+        <tr>
+          <td class="fw-bold sticky-col-1">{{ fee.roll_no }}</td>
+          <td class="sticky-col-2">{{ fee.name }}</td>
+          <td>{% if fee.annual_fee > 0 %}&#8377;{{ "{:,.0f}".format(fee.annual_fee) }}{% else %}<span class="text-muted">Not Set</span>{% endif %}</td>
+          <td>&#8377;{{ "{:,.0f}".format(fee.paid_amount) }}</td>
+          <td>{% if fee.balance > 0 %}<span class="text-danger fw-bold">&#8377;{{ "{:,.0f}".format(fee.balance) }}</span>{% else %}&#8377;0{% endif %}</td>
+          <td>
+            <span class="badge rounded-pill px-3 py-2 {% if fee.status == 'Paid' %}bg-success{% elif fee.status == 'Partial' %}bg-warning text-dark{% else %}bg-danger{% endif %}">
+              {{ fee.status }}
+            </span>
+          </td>
+          <td class="text-end">
+            <div class="d-flex justify-content-end gap-2">
+              <button class="btn btn-sm btn-outline-primary" data-bs-toggle="modal" data-bs-target="#setFeeModal{{ fee.student_id }}">
+                Set Fee
+              </button>
+              {% if fee.fee_id %}
+              <button class="btn btn-sm btn-outline-success" data-bs-toggle="modal" data-bs-target="#collectModal{{ fee.fee_id }}">
+                Collect
+              </button>
+              {% endif %}
+            </div>
+          </td>
+        </tr>
+        {% else %}
+        <tr>
+          <td colspan="7">
+            <div class="empty-state">
+              <i class="bi bi-cash-stack"></i>
+              <div>No students found. Add students first.</div>
+            </div>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+{% for fee in fees %}
+<div class="modal fade" id="setFeeModal{{ fee.student_id }}" tabindex="-1">
+  <div class="modal-dialog modal-dialog-centered modal-sm">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h5 class="modal-title">Set Annual Fee</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+      </div>
+      <form method="POST">
+        <div class="modal-body">
+          <input type="hidden" name="action" value="set_annual">
+          <input type="hidden" name="student_id" value="{{ fee.student_id }}">
+          <div class="mb-3">
+            <label class="form-label">Student</label>
+            <input type="text" class="form-control" value="{{ fee.name }}" disabled>
+          </div>
+          <div class="mb-3">
+            <label class="form-label">Annual Fee (&#8377;)</label>
+            <input type="number" name="annual_fee" class="form-control" value="{{ fee.annual_fee }}" min="0" step="0.01" required>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-light" data-bs-dismiss="modal">Cancel</button>
+          <button type="submit" class="btn btn-primary">Save Fee</button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+
+{% if fee.fee_id %}
+<div class="modal fade" id="collectModal{{ fee.fee_id }}" tabindex="-1">
+  <div class="modal-dialog modal-dialog-centered modal-sm">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h5 class="modal-title">Collect Fee</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+      </div>
+      <form method="POST">
+        <div class="modal-body">
+          <input type="hidden" name="action" value="collect">
+          <input type="hidden" name="fee_id" value="{{ fee.fee_id }}">
+          <div class="mb-2">
+            <label class="form-label">Student</label>
+            <input type="text" class="form-control" value="{{ fee.name }}" disabled>
+          </div>
+          <div class="mb-2">
+            <label class="form-label">Annual Fee</label>
+            <input type="text" class="form-control" value="&#8377;{{ "{:,.0f}".format(fee.annual_fee) }}" disabled>
+          </div>
+          <div class="mb-2">
+            <label class="form-label">Paid So Far</label>
+            <input type="text" class="form-control" value="&#8377;{{ "{:,.0f}".format(fee.paid_amount) }}" disabled>
+          </div>
+          <div class="mb-3">
+            <label class="form-label">Remaining</label>
+            <input type="text" class="form-control text-danger fw-bold" value="&#8377;{{ "{:,.0f}".format(fee.balance) }}" disabled>
+          </div>
+          <div class="mb-3">
+            <label class="form-label">Amount to Collect (&#8377;)</label>
+            <input type="number" name="amount" class="form-control" min="1" max="{{ fee.balance }}" step="0.01" required>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-light" data-bs-dismiss="modal">Cancel</button>
+          <button type="submit" class="btn btn-success">Collect</button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+{% endif %}
+{% endfor %}
+{% endblock %}

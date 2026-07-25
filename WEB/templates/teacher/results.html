@@ -1,0 +1,91 @@
+{% extends "base.html" %}
+{% block title %}Results{% endblock %}
+{% block page_title %}Exam Results{% endblock %}
+
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
+  <div>
+    <h4 class="mb-1">Results</h4>
+    <div class="text-muted">Choose an exam to view rank, subject-wise marks, total, percentage, and grade.</div>
+  </div>
+  <form method="GET" class="d-flex flex-wrap gap-2 align-items-center">
+    <select name="exam_id" class="form-select" onchange="this.form.submit()">
+      <option value="">-- Select Exam --</option>
+      {% for exam in exams %}
+      <option value="{{ exam.id }}" {% if selected_exam_id == exam.id %}selected{% endif %}>
+        {{ exam.name }} ({{ exam.exam_date or 'No Date' }})
+      </option>
+      {% endfor %}
+    </select>
+    {% if selected_exam %}
+    <a href="{{ url_for('main.report_exam_result', exam_id=selected_exam.id) }}" class="btn btn-success">
+      <i class="bi bi-download me-1"></i> Export Excel
+    </a>
+    {% endif %}
+  </form>
+</div>
+
+{% if selected_exam %}
+<div class="table-card">
+  <div class="card-header d-flex flex-wrap justify-content-between align-items-center gap-2">
+    <div>
+      <h5 class="mb-1">{{ selected_exam.name }}</h5>
+      <div class="text-muted small">Maximum marks per subject: {{ selected_exam.max_marks }}</div>
+    </div>
+    <div class="d-flex flex-wrap gap-2">
+      <span class="badge bg-primary-subtle text-primary rounded-pill px-3 py-2">{{ results|length }} students</span>
+      <span class="badge bg-success-subtle text-success rounded-pill px-3 py-2">{{ subjects|length }} subjects</span>
+    </div>
+  </div>
+  <div class="table-responsive">
+    <table class="table table-bordered table-hover align-middle text-center" data-table data-table-title="Results" data-page-size="10">
+      <thead>
+        <tr>
+          <th>Rank</th>
+          <th>Roll</th>
+          <th class="text-start">Student Name</th>
+          {% for subject in subjects %}
+          <th>{{ subject.name }}</th>
+          {% endfor %}
+          <th>Total</th>
+          <th>%</th>
+          <th>Grade</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for row in results %}
+        <tr>
+          <td><span class="badge bg-primary">#{{ row.rank }}</span></td>
+          <td class="fw-bold">{{ row.roll_no }}</td>
+          <td class="text-start">{{ row.name }}</td>
+          {% for sm in row.subject_marks %}
+          <td>{{ sm.marks if sm.marks is not none else '-' }}</td>
+          {% endfor %}
+          <td class="fw-bold">{{ row.total }}</td>
+          <td>{{ row.percentage }}%</td>
+          <td>
+            <span class="badge {% if row.grade == 'A+' %}bg-success{% elif row.grade == 'A' %}bg-info{% elif row.grade == 'B' %}bg-primary{% elif row.grade == 'C' %}bg-warning text-dark{% elif row.grade == 'D' %}bg-secondary{% else %}bg-danger{% endif %}">
+              {{ row.grade }}
+            </span>
+          </td>
+        </tr>
+        {% else %}
+        <tr>
+          <td colspan="{{ 6 + subjects|length }}">
+            <div class="empty-state">
+              <i class="bi bi-journal-text"></i>
+              <div>No marks entered yet. <a href="{{ url_for('main.enter_marks', exam_id=selected_exam.id) }}">Enter marks</a> first.</div>
+            </div>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% else %}
+<div class="soft-card">
+  <div class="text-muted">Select an exam from the dropdown above to view results.</div>
+</div>
+{% endif %}
+{% endblock %}

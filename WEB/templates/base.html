@@ -1,0 +1,379 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}School Manager{% endblock %}</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link href="{{ url_for('static', filename='css/style.css') }}" rel="stylesheet">
+    {% block extra_css %}{% endblock %}
+</head>
+<body>
+    {% if session.get('role') == 'teacher' %}
+    <aside class="sidebar" id="appSidebar">
+        <div class="sidebar-header">
+            <div class="d-flex align-items-center gap-3">
+                <div class="brand-mark"><i class="bi bi-mortarboard-fill"></i></div>
+                <div class="min-w-0 sidebar-hide-on-collapsed">
+                    <h1 class="sidebar-brand h5">EduTrack</h1>
+                    <div class="sidebar-subtitle">Teacher Management Portal</div>
+                </div>
+            </div>
+            <div class="mt-3 d-flex align-items-center gap-2 sidebar-hide-on-collapsed">
+                <span class="badge bg-light text-dark rounded-pill px-3 py-2">{{ session.teacher_name or session.username }}</span>
+            </div>
+        </div>
+
+        <ul class="nav-menu">
+            <li class="nav-item">
+                <a href="{{ url_for('main.dashboard') }}" class="nav-link {% if request.endpoint == 'main.dashboard' %}active{% endif %}">
+                    <i class="bi bi-grid-1x2-fill"></i> <span class="sidebar-text">Dashboard</span>
+                </a>
+            </li>
+            <li class="nav-item">
+                <a href="{{ url_for('main.students') }}" class="nav-link {% if request.endpoint in ['main.students', 'main.student_profile'] %}active{% endif %}">
+                    <i class="bi bi-people-fill"></i> <span class="sidebar-text">Students</span>
+                </a>
+            </li>
+            <li class="nav-item">
+                <a href="{{ url_for('main.subjects') }}" class="nav-link {% if request.endpoint == 'main.subjects' %}active{% endif %}">
+                    <i class="bi bi-journal-bookmark-fill"></i> <span class="sidebar-text">Subjects</span>
+                </a>
+            </li>
+            <li class="nav-item">
+                <a href="{{ url_for('main.attendance') }}" class="nav-link {% if request.endpoint == 'main.attendance' %}active{% endif %}">
+                    <i class="bi bi-calendar2-check-fill"></i> <span class="sidebar-text">Attendance</span>
+                </a>
+            </li>
+            <li class="nav-item">
+                <a href="{{ url_for('main.exams') }}" class="nav-link {% if request.endpoint in ['main.exams', 'main.enter_marks'] %}active{% endif %}">
+                    <i class="bi bi-journal-text"></i> <span class="sidebar-text">Exams & Marks</span>
+                </a>
+            </li>
+            <li class="nav-item">
+                <a href="{{ url_for('main.results') }}" class="nav-link {% if request.endpoint == 'main.results' %}active{% endif %}">
+                    <i class="bi bi-bar-chart-line-fill"></i> <span class="sidebar-text">Results</span>
+                </a>
+            </li>
+            <li class="nav-item">
+                <a href="{{ url_for('main.fees') }}" class="nav-link {% if request.endpoint == 'main.fees' %}active{% endif %}">
+                    <i class="bi bi-cash-coin"></i> <span class="sidebar-text">Fees</span>
+                </a>
+            </li>
+            <li class="nav-item">
+                <a href="{{ url_for('main.notes') }}" class="nav-link {% if request.endpoint == 'main.notes' %}active{% endif %}">
+                    <i class="bi bi-stickies-fill"></i> <span class="sidebar-text">Notes</span>
+                </a>
+            </li>
+            <li class="nav-item">
+                <a href="{{ url_for('main.papers') }}" class="nav-link {% if request.endpoint == 'main.papers' %}active{% endif %}">
+                    <i class="bi bi-file-earmark-pdf-fill"></i> <span class="sidebar-text">Question Papers</span>
+                </a>
+            </li>
+            <li class="nav-item">
+                <a href="{{ url_for('main.reports') }}" class="nav-link {% if request.endpoint == 'main.reports' %}active{% endif %}">
+                    <i class="bi bi-graph-up-arrow"></i> <span class="sidebar-text">Reports</span>
+                </a>
+            </li>
+            <li class="nav-item">
+                <a href="{{ url_for('main.profile') }}" class="nav-link {% if request.endpoint == 'main.profile' %}active{% endif %}">
+                    <i class="bi bi-person-badge-fill"></i> <span class="sidebar-text">Profile</span>
+                </a>
+            </li>
+            <li class="nav-item mt-3">
+                <a href="{{ url_for('auth.logout') }}" class="nav-link text-danger">
+                    <i class="bi bi-box-arrow-right"></i> <span class="sidebar-text">Logout</span>
+                </a>
+            </li>
+        </ul>
+    </aside>
+    <div class="sidebar-backdrop" id="sidebarBackdrop"></div>
+    {% endif %}
+
+    <div class="main-content">
+        {% if session.get('role') == 'teacher' %}
+        <div class="topbar">
+            <div class="topbar-left">
+                <button class="btn btn-light d-md-none" id="sidebarToggle" type="button" aria-label="Toggle sidebar">
+                    <i class="bi bi-list"></i>
+                </button>
+                <div>
+                    <h2 class="page-title h5">{% block page_title %}Dashboard{% endblock %}</h2>
+                    <p class="page-subtitle d-none d-sm-block">Manage students, attendance, marks, fees, notes, and reports.</p>
+                </div>
+            </div>
+
+            <form class="search-bar position-relative d-none d-md-block" action="{{ url_for('main.search') }}" method="GET">
+                <i class="bi bi-search search-icon"></i>
+                <input
+                    type="search"
+                    name="q"
+                    class="form-control"
+                    placeholder="Search students, roll no, subjects"
+                    value="{{ request.args.get('q', '') }}"
+                >
+            </form>
+
+            <div class="topbar-right">
+                <a class="btn btn-light d-none d-lg-inline-flex align-items-center gap-2" href="{{ url_for('main.notes') }}">
+                    <i class="bi bi-stickies"></i> Quick Notes
+                </a>
+                <div class="user-chip">
+                    <div class="user-avatar">{{ (session.teacher_name or session.username or 'T')[0].upper() }}</div>
+                    <div class="d-none d-md-block pe-1">
+                        <div class="fw-bold lh-1">{{ session.teacher_name or session.username }}</div>
+                        <small class="text-muted">Teacher</small>
+                    </div>
+                </div>
+            </div>
+        </div>
+        {% endif %}
+
+        <div class="content-area">
+            {% with messages = get_flashed_messages(with_categories=true) %}
+                {% if messages %}
+                    <div class="mb-4">
+                    {% for category, message in messages %}
+                        <div class="alert alert-{{ 'danger' if category == 'error' else category }} alert-dismissible fade show mb-2" role="alert">
+                            {{ message }}
+                            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                        </div>
+                    {% endfor %}
+                    </div>
+                {% endif %}
+            {% endwith %}
+            {% block content %}{% endblock %}
+        </div>
+        
+        {% if session.get('role') == 'teacher' %}
+        <nav class="mobile-bottom-nav" id="mobileBottomNav">
+            <a href="{{ url_for('main.dashboard') }}" class="bottom-nav-item {% if request.endpoint == 'main.dashboard' %}active{% endif %}">
+                <i class="bi bi-grid-1x2-fill"></i>
+                <span>Home</span>
+            </a>
+            <a href="{{ url_for('main.students') }}" class="bottom-nav-item {% if request.endpoint in ['main.students', 'main.student_profile'] %}active{% endif %}">
+                <i class="bi bi-people-fill"></i>
+                <span>Students</span>
+            </a>
+            <a href="{{ url_for('main.attendance') }}" class="bottom-nav-item {% if request.endpoint == 'main.attendance' %}active{% endif %}">
+                <i class="bi bi-calendar2-check-fill"></i>
+                <span>Attend.</span>
+            </a>
+            <a href="{{ url_for('main.exams') }}" class="bottom-nav-item {% if request.endpoint in ['main.exams', 'main.enter_marks'] %}active{% endif %}">
+                <i class="bi bi-journal-text"></i>
+                <span>Exams</span>
+            </a>
+            <button class="bottom-nav-item" id="mobileMoreBtn" type="button">
+                <i class="bi bi-three-dots"></i>
+                <span>More</span>
+            </button>
+        </nav>
+        {% endif %}
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+    <script>
+        (function () {
+            const sidebar = document.getElementById('appSidebar');
+            const backdrop = document.getElementById('sidebarBackdrop');
+            const toggle = document.getElementById('sidebarToggle');
+
+            const closeSidebar = () => {
+                sidebar?.classList.remove('show');
+                backdrop?.classList.remove('show');
+            };
+
+            toggle?.addEventListener('click', () => {
+                sidebar?.classList.toggle('show');
+                backdrop?.classList.toggle('show');
+            });
+
+            // "More" button on mobile bottom nav opens sidebar
+            const moreBtn = document.getElementById('mobileMoreBtn');
+            moreBtn?.addEventListener('click', () => {
+                sidebar?.classList.add('show');
+                backdrop?.classList.add('show');
+            });
+
+            backdrop?.addEventListener('click', closeSidebar);
+
+            window.addEventListener('resize', () => {
+                if (window.innerWidth >= 992) {
+                    closeSidebar();
+                }
+            });
+
+            document.querySelectorAll('table[data-table]').forEach((table) => {
+                const tbody = table.tBodies[0];
+                if (!tbody) {
+                    return;
+                }
+
+                const originalRows = Array.from(tbody.rows);
+                const searchable = table.dataset.searchable !== 'false';
+                const pageSize = Math.max(parseInt(table.dataset.pageSize || '8', 10) || 8, 1);
+                const title = table.dataset.tableTitle || 'Table';
+                const wrapper = table.closest('.table-card, .panel-card, .soft-card, .section-card') || table.parentElement;
+
+                const toolbar = document.createElement('div');
+                toolbar.className = 'table-toolbar';
+                toolbar.innerHTML = `
+                    <div class="fw-bold">${title}</div>
+                    <div class="table-search d-flex gap-2 ms-auto">
+                        ${searchable ? '<input type="search" class="form-control table-filter" placeholder="Search table">' : ''}
+                        <select class="form-select form-select-sm table-page-size" aria-label="Rows per page">
+                            <option value="5">5 rows</option>
+                            <option value="8" selected>8 rows</option>
+                            <option value="12">12 rows</option>
+                            <option value="20">20 rows</option>
+                        </select>
+                    </div>
+                `;
+
+                const shell = document.createElement('div');
+                shell.className = 'table-shell';
+                table.parentNode.insertBefore(toolbar, table.parentNode.firstChild);
+                if (wrapper) {
+                    wrapper.appendChild(shell);
+                    shell.appendChild(table);
+                }
+
+                const footer = document.createElement('div');
+                footer.className = 'table-footer';
+                footer.innerHTML = '<div class="table-meta"></div><div class="table-pagination pagination pagination-sm mb-0"></div>';
+                wrapper?.appendChild(footer);
+
+                const searchInput = toolbar.querySelector('.table-filter');
+                const pageSizeSelect = toolbar.querySelector('.table-page-size');
+                const pagination = footer.querySelector('.table-pagination');
+                const meta = footer.querySelector('.table-meta');
+                const headers = Array.from(table.tHead?.rows?.[0]?.cells || []);
+
+                const state = {
+                    search: '',
+                    sortIndex: -1,
+                    sortDir: 'asc',
+                    page: 1,
+                    pageSize,
+                };
+
+                const getRowText = (row) => row.textContent.toLowerCase();
+                const getCellValue = (row, index) => row.cells[index]?.innerText?.trim() || '';
+                const compareValues = (left, right) => {
+                    const leftNum = Number(left.replace(/[^0-9.-]/g, ''));
+                    const rightNum = Number(right.replace(/[^0-9.-]/g, ''));
+                    const leftIsNum = left !== '' && !Number.isNaN(leftNum);
+                    const rightIsNum = right !== '' && !Number.isNaN(rightNum);
+
+                    if (leftIsNum && rightIsNum) {
+                        return leftNum - rightNum;
+                    }
+
+                    return left.localeCompare(right, undefined, { sensitivity: 'base' });
+                };
+
+                const updateSortingIndicators = () => {
+                    headers.forEach((th, index) => {
+                        th.classList.remove('table-sort-asc', 'table-sort-desc');
+                        if (index === state.sortIndex) {
+                            th.classList.add(state.sortDir === 'asc' ? 'table-sort-asc' : 'table-sort-desc');
+                        }
+                        if (!th.dataset.nosort) {
+                            th.style.cursor = 'pointer';
+                        }
+                    });
+                };
+
+                const render = () => {
+                    let rows = originalRows.filter((row) => !state.search || getRowText(row).includes(state.search));
+
+                    if (state.sortIndex >= 0) {
+                        rows = rows.slice().sort((a, b) => {
+                            const result = compareValues(getCellValue(a, state.sortIndex), getCellValue(b, state.sortIndex));
+                            return state.sortDir === 'asc' ? result : -result;
+                        });
+                    }
+
+                    const total = rows.length;
+                    const totalPages = Math.max(Math.ceil(total / state.pageSize), 1);
+                    state.page = Math.min(state.page, totalPages);
+                    const start = (state.page - 1) * state.pageSize;
+                    const pagedRows = rows.slice(start, start + state.pageSize);
+
+                    tbody.innerHTML = '';
+                    if (pagedRows.length) {
+                        pagedRows.forEach((row) => tbody.appendChild(row));
+                    } else if (originalRows.length) {
+                        const colspan = Math.max(headers.length, 1);
+                        const emptyRow = document.createElement('tr');
+                        emptyRow.innerHTML = `<td colspan="${colspan}" class="text-center text-muted py-4">No matching records found.</td>`;
+                        tbody.appendChild(emptyRow);
+                    }
+
+                    pagination.innerHTML = '';
+                    if (totalPages > 1 && total > 0) {
+                        const createItem = (label, targetPage, disabled = false, active = false) => {
+                            const item = document.createElement('li');
+                            item.className = `page-item ${disabled ? 'disabled' : ''} ${active ? 'active' : ''}`;
+                            item.innerHTML = `<a class="page-link" href="#">${label}</a>`;
+                            item.addEventListener('click', (event) => {
+                                event.preventDefault();
+                                if (!disabled) {
+                                    state.page = targetPage;
+                                    render();
+                                }
+                            });
+                            pagination.appendChild(item);
+                        };
+
+                        createItem('Prev', Math.max(state.page - 1, 1), state.page === 1);
+                        for (let index = 1; index <= totalPages; index += 1) {
+                            createItem(String(index), index, false, index === state.page);
+                        }
+                        createItem('Next', Math.min(state.page + 1, totalPages), state.page === totalPages);
+                    }
+
+                    meta.textContent = total
+                        ? `Showing ${Math.min(start + 1, total)}-${Math.min(start + state.pageSize, total)} of ${total} records`
+                        : 'No matching records';
+
+                    updateSortingIndicators();
+                };
+
+                searchInput?.addEventListener('input', (event) => {
+                    state.search = event.target.value.trim().toLowerCase();
+                    state.page = 1;
+                    render();
+                });
+
+                pageSizeSelect?.addEventListener('change', (event) => {
+                    state.pageSize = Math.max(parseInt(event.target.value, 10) || 8, 1);
+                    state.page = 1;
+                    render();
+                });
+
+                headers.forEach((th, index) => {
+                    if (th.dataset.nosort) {
+                        return;
+                    }
+                    th.addEventListener('click', () => {
+                        if (state.sortIndex === index) {
+                            state.sortDir = state.sortDir === 'asc' ? 'desc' : 'asc';
+                        } else {
+                            state.sortIndex = index;
+                            state.sortDir = 'asc';
+                        }
+                        render();
+                    });
+                });
+
+                render();
+            });
+        })();
+    </script>
+    {% block extra_js %}{% endblock %}
+</body>
+</html>

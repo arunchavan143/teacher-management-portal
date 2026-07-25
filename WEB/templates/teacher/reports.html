@@ -1,0 +1,140 @@
+{% extends "base.html" %}
+{% block title %}Reports{% endblock %}
+{% block page_title %}Reports{% endblock %}
+
+{% block content %}
+<div class="row g-3 mb-4">
+  <div class="col-6 col-md-3">
+    <div class="stat-card metric-card h-100">
+      <div class="metric-icon blue mb-3"><i class="bi bi-people-fill"></i></div>
+      <p class="metric-value">{{ total_students }}</p>
+      <p class="metric-label">Students</p>
+    </div>
+  </div>
+  <div class="col-6 col-md-3">
+    <div class="stat-card metric-card h-100">
+      <div class="metric-icon green mb-3"><i class="bi bi-calendar2-check"></i></div>
+      <p class="metric-value">{{ attendance_today }}</p>
+      <p class="metric-label">Attendance Today</p>
+    </div>
+  </div>
+  <div class="col-6 col-md-3">
+    <div class="stat-card metric-card h-100">
+      <div class="metric-icon amber mb-3"><i class="bi bi-journal-text"></i></div>
+      <p class="metric-value">{{ exams|length }}</p>
+      <p class="metric-label">Exam Files</p>
+    </div>
+  </div>
+  <div class="col-6 col-md-3">
+    <div class="stat-card metric-card h-100">
+      <div class="metric-icon rose mb-3"><i class="bi bi-file-earmark-excel"></i></div>
+      <p class="metric-value">4</p>
+      <p class="metric-label">Export Cards</p>
+    </div>
+  </div>
+</div>
+
+<div class="row g-4">
+  <div class="col-12 col-md-12 col-lg-6">
+    <div class="table-card h-100">
+      <div class="card-body text-center d-flex flex-column justify-content-between">
+        <div>
+          <i class="bi bi-calendar-check fs-1 text-primary mb-3"></i>
+          <h5>Attendance Report</h5>
+          <p class="text-muted small">Export monthly attendance data.</p>
+        </div>
+        <form method="GET">
+          <div class="row g-2 mb-3">
+            <div class="col-8">
+              <select name="month" class="form-select">
+                {% for item in range(1, 13) %}
+                <option value="{{ item }}" {% if item == current_month %}selected{% endif %}>{{ ['January','February','March','April','May','June','July','August','September','October','November','December'][item - 1] }}</option>
+                {% endfor %}
+              </select>
+            </div>
+            <div class="col-4">
+              <input type="number" name="year" class="form-control" min="1900" max="2100" value="{{ current_year }}">
+            </div>
+          </div>
+          <button type="submit" formaction="{{ url_for('main.attendance') }}" class="btn btn-outline-primary w-100 mb-2">
+            View Live
+          </button>
+          <button type="submit" formaction="{{ url_for('main.report_attendance') }}" class="btn btn-primary w-100 mb-2">
+            <i class="bi bi-file-earmark-excel me-1"></i> Export Excel
+          </button>
+          <button type="button" class="btn btn-outline-secondary w-100" disabled>
+            PDF (Future)
+          </button>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-12 col-md-12 col-lg-6">
+    <div class="table-card h-100">
+      <div class="card-body text-center d-flex flex-column justify-content-between">
+        <div>
+          <i class="bi bi-journal-text fs-1 text-success mb-3"></i>
+          <h5>Marks Report</h5>
+          <p class="text-muted small">Export exam results for a selected exam.</p>
+        </div>
+        <form method="GET">
+          <select name="exam_id" class="form-select mb-3" required>
+            <option value="">-- Select Exam --</option>
+            {% for exam in exams %}
+            <option value="{{ exam.id }}">{{ exam.name }}</option>
+            {% endfor %}
+          </select>
+          <button type="submit" formaction="{{ url_for('main.results') }}" class="btn btn-outline-success w-100 mb-2">
+            View Live
+          </button>
+          <button type="submit" formaction="{{ url_for('main.report_exam_result') }}" class="btn btn-success w-100 mb-2">
+            <i class="bi bi-file-earmark-excel me-1"></i> Export Excel
+          </button>
+          <button type="button" class="btn btn-outline-secondary w-100" disabled>
+            PDF (Future)
+          </button>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-12 col-md-12 col-lg-6">
+    <div class="table-card h-100">
+      <div class="card-body text-center d-flex flex-column justify-content-between">
+        <div>
+          <i class="bi bi-cash-stack fs-1 text-warning mb-3"></i>
+          <h5>Fees Report</h5>
+          <p class="text-muted small">Export all fee records in one sheet.</p>
+        </div>
+        <div>
+          <a href="{{ url_for('main.fees') }}" class="btn btn-outline-warning w-100 mb-2">View Live</a>
+          <a href="{{ url_for('main.report_fees') }}" class="btn btn-warning w-100 mb-2 text-dark">
+            <i class="bi bi-file-earmark-excel me-1"></i> Export Excel
+          </a>
+          <button class="btn btn-outline-secondary w-100" disabled>PDF (Future)</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-12 col-md-12 col-lg-6">
+    <div class="table-card h-100">
+      <div class="card-body text-center d-flex flex-column justify-content-between">
+        <div>
+          <i class="bi bi-people fs-1 text-info mb-3"></i>
+          <h5>Student Report</h5>
+          <p class="text-muted small">Export a consolidated student summary.</p>
+        </div>
+        <div>
+          <a href="{{ url_for('main.students') }}" class="btn btn-outline-info w-100 mb-2">View Live</a>
+          <a href="{{ url_for('main.report_students') }}" class="btn btn-info w-100 text-white mb-2">
+            <i class="bi bi-file-earmark-excel me-1"></i> Export Excel
+          </a>
+          <button class="btn btn-outline-secondary w-100" disabled>PDF (Future)</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

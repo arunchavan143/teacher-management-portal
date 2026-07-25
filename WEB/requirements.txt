@@ -1,0 +1,15 @@
+Flask
+Werkzeug
+Jinja2
+MarkupSafe
+itsdangerous
+click
+blinker
+gunicorn
+pandas
+openpyxl
+requests
+python-dotenv
+python-dateutil
+pytz
+tzdata
